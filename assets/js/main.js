@@ -316,7 +316,6 @@
 
   // All-time merged WordPress org PRs
   if (mergedPanel) {
-    const countEl = mergedPanel.querySelector("[data-merged-count]");
     const labelEl = mergedPanel.querySelector("[data-merged-label]");
     const listEl = mergedPanel.querySelector("[data-merged-list]");
     const linkEl = mergedPanel.querySelector("[data-merged-link]");
@@ -348,21 +347,16 @@
     };
 
     const renderMerges = (data) => {
-      const total = data.total_count || 0;
       const items = Array.isArray(data.items) ? data.items.slice(0, LATEST) : [];
 
-      if (!total || !items.length) {
+      if (!items.length) {
         setPanelHidden(mergedPanel, true);
         return;
       }
 
       setPanelHidden(mergedPanel, false);
-      if (countEl) countEl.textContent = String(total);
       if (labelEl) {
-        labelEl.textContent = `Showing latest ${Math.min(
-          LATEST,
-          total
-        )} of ${total} merged WordPress PRs.`;
+        labelEl.textContent = `Latest ${items.length} merged WordPress PRs.`;
       }
       if (linkEl) {
         linkEl.href = githubUiUrl();
@@ -410,22 +404,11 @@
 
   // Latest Core Trac props via wordpress-develop commit search (Trac mirror)
   if (propsPanel) {
-    const countEl = propsPanel.querySelector("[data-props-count]");
     const labelEl = propsPanel.querySelector("[data-props-label]");
     const listEl = propsPanel.querySelector("[data-props-list]");
     const linkEl = propsPanel.querySelector("[data-props-link]");
     const WP_USER = "shailu25";
     const LATEST = 5;
-    // Calibrated against Trac Changesets search (646) vs GitHub mirror (594).
-    // Live total = Trac baseline + new GitHub props since calibration.
-    const TRAC_BASE = Math.max(
-      0,
-      Number(propsPanel.getAttribute("data-props-total") || "646") || 646
-    );
-    const GITHUB_BASE = Math.max(
-      0,
-      Number(propsPanel.getAttribute("data-props-github-base") || "594") || 594
-    );
     const TRAC_SEARCH = `https://core.trac.wordpress.org/search?q=${encodeURIComponent(
       WP_USER
     )}`;
@@ -434,12 +417,6 @@
       `https://api.github.com/search/commits?q=${encodeURIComponent(
         `repo:WordPress/wordpress-develop props ${WP_USER}`
       )}&sort=committer-date&order=desc&per_page=${LATEST}`;
-
-    const livePropsTotal = (githubCount) => {
-      const gh = Math.max(0, Number(githubCount) || 0);
-      const gained = Math.max(0, gh - GITHUB_BASE);
-      return Math.max(TRAC_BASE, TRAC_BASE + gained, gh);
-    };
 
     const extractChangeset = (message) => {
       const match = String(message || "").match(
@@ -463,15 +440,9 @@
         return;
       }
 
-      const total = livePropsTotal(data.total_count);
-
       setPanelHidden(propsPanel, false);
-      if (countEl) countEl.textContent = String(total);
       if (labelEl) {
-        labelEl.textContent = `Showing latest ${Math.min(
-          LATEST,
-          items.length
-        )} of ${total} Core props.`;
+        labelEl.textContent = `Latest ${items.length} Core Trac props.`;
       }
       if (linkEl) {
         linkEl.href = TRAC_SEARCH;
