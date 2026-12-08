@@ -314,7 +314,7 @@
 
   if (liveGrid) liveGrid.hidden = true;
 
-  // Current-month merged WordPress org PRs
+  // All-time merged WordPress org PRs
   if (mergedPanel) {
     const countEl = mergedPanel.querySelector("[data-merged-count]");
     const labelEl = mergedPanel.querySelector("[data-merged-label]");
@@ -322,27 +322,15 @@
     const linkEl = mergedPanel.querySelector("[data-merged-link]");
     const GH_USER = "shail-mehta";
     const LATEST = 5;
+    const QUERY = `author:${GH_USER} org:WordPress is:pr is:merged`;
 
-    const monthStart = () => {
-      const now = new Date();
-      const y = now.getUTCFullYear();
-      const m = String(now.getUTCMonth() + 1).padStart(2, "0");
-      return `${y}-${m}-01`;
-    };
-
-    const monthName = () =>
-      new Date().toLocaleString("en-US", { month: "long", year: "numeric" });
-
-    const query = (since) =>
-      `author:${GH_USER} org:WordPress is:pr is:merged merged:>=${since}`;
-
-    const searchUrl = (since) =>
+    const searchUrl = () =>
       `https://api.github.com/search/issues?q=${encodeURIComponent(
-        query(since)
+        QUERY
       )}&sort=updated&order=desc&per_page=${LATEST}`;
 
-    const githubUiUrl = (since) =>
-      `https://github.com/pulls?q=${encodeURIComponent(query(since))}`;
+    const githubUiUrl = () =>
+      `https://github.com/pulls?q=${encodeURIComponent(QUERY)}`;
 
     const capitalize = (name) =>
       name ? name.charAt(0).toUpperCase() + name.slice(1) : name;
@@ -359,7 +347,7 @@
       }
     };
 
-    const renderMerges = (data, since) => {
+    const renderMerges = (data) => {
       const total = data.total_count || 0;
       const items = Array.isArray(data.items) ? data.items.slice(0, LATEST) : [];
 
@@ -374,10 +362,10 @@
         labelEl.textContent = `Showing latest ${Math.min(
           LATEST,
           total
-        )} of ${total} merged PRs in ${monthName()}.`;
+        )} of ${total} merged WordPress PRs.`;
       }
       if (linkEl) {
-        linkEl.href = githubUiUrl(since);
+        linkEl.href = githubUiUrl();
         linkEl.textContent = "View all on GitHub →";
       }
 
@@ -405,16 +393,15 @@
     };
 
     (async () => {
-      const since = monthStart();
       setPanelHidden(mergedPanel, true);
       try {
-        const res = await fetch(searchUrl(since), {
+        const res = await fetch(searchUrl(), {
           headers: { Accept: "application/vnd.github+json" },
         });
         if (!res.ok) throw new Error(`GitHub ${res.status}`);
         const data = await res.json();
         if (!data || !Array.isArray(data.items)) throw new Error("bad payload");
-        renderMerges(data, since);
+        renderMerges(data);
       } catch {
         setPanelHidden(mergedPanel, true);
       }
