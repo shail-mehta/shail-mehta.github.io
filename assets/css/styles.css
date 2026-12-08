@@ -704,6 +704,151 @@ html[data-theme="light"] .theme-toggle .icon-moon { display: none; }
 }
 .release-card p { margin: .35rem 0 0; color: var(--muted); font-size: .78rem; }
 
+.contrib-live-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.35rem;
+  margin: 1.6rem 0 1.4rem;
+  padding: 1.2rem 0 0;
+  border-top: 1px solid var(--line);
+}
+.contrib-live-grid.has-both {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.contrib-live-panel {
+  min-width: 0;
+}
+.contrib-month-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: .75rem 1.25rem;
+  margin-bottom: 1rem;
+}
+.contrib-month-head h4 {
+  margin: 0 0 .35rem;
+  font-family: var(--display);
+  font-size: 1.2rem;
+  letter-spacing: -.02em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+}
+.contrib-month-live {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .2rem .55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(61,221,181,.28);
+  background: rgba(61,221,181,.1);
+  color: var(--mint);
+  font-family: var(--body);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.contrib-month-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.contrib-month-count {
+  margin: 0;
+  color: var(--muted);
+  font-size: .9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.contrib-month-count strong {
+  font-family: var(--display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  color: var(--mint);
+  margin-right: .2rem;
+}
+.contrib-pr-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  overflow: hidden;
+  background: rgba(255,255,255,.02);
+}
+.contrib-pr-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .85rem;
+  align-items: center;
+  padding: .9rem 1rem;
+  border-bottom: 1px solid var(--line);
+  transition: background .2s ease;
+}
+.contrib-pr-list li:last-child { border-bottom: 0; }
+.contrib-live-panel.is-loaded .contrib-pr-list li:hover {
+  background: rgba(61,221,181,.06);
+}
+.contrib-pr-list .pr-index {
+  width: 1.55rem;
+  color: var(--muted);
+  font-family: var(--display);
+  font-size: .85rem;
+  font-weight: 700;
+  opacity: .7;
+}
+.contrib-pr-list .pr-body {
+  min-width: 0;
+  display: grid;
+  gap: .2rem;
+}
+.contrib-pr-list .pr-repo {
+  color: var(--mint);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+}
+.contrib-pr-list a {
+  color: var(--text);
+  font-weight: 600;
+  font-size: .95rem;
+  line-height: 1.35;
+  letter-spacing: -.01em;
+}
+.contrib-pr-list a:hover { color: var(--mint); }
+.contrib-pr-list .pr-meta {
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: right;
+}
+.contrib-pr-list .pr-meta em {
+  display: none;
+}
+.contrib-pr-list .pr-empty,
+.contrib-pr-list .pr-status {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: .35rem 0;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.contrib-month-link {
+  display: inline-block;
+  margin-top: .9rem;
+  color: var(--mint);
+  font-size: .9rem;
+  font-weight: 700;
+  text-underline-offset: .15em;
+}
+.contrib-month-link:hover { text-decoration: underline; }
+.contrib-live-panel.is-error .contrib-month-count strong { color: var(--muted); }
+
 .contrib-boxes {
   display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .9rem;
 }
@@ -1140,6 +1285,15 @@ html[data-theme="light"] .theme-toggle .icon-moon { display: none; }
   .hero-name { white-space: normal; }
   .bento-story, .bento-xp, .skill { grid-column: span 12; }
   .release-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .contrib-live-grid.has-both { grid-template-columns: 1fr; }
+  .contrib-pr-list li {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  .contrib-pr-list .pr-meta {
+    grid-column: 2;
+    text-align: left;
+  }
   .float-a, .float-b { display: none; }
   .product-actions { width: 100%; }
   .product-actions .btn { flex: 1 1 auto; min-width: 8rem; }
