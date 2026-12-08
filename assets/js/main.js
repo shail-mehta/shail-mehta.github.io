@@ -275,4 +275,278 @@
       animateBars();
     }
   }
+
+  // Live contribution feeds: GitHub merges + Core Trac props
+  const liveGrid = document.querySelector("[data-contrib-live]");
+  const mergedPanel = document.querySelector("[data-wp-merged-month]");
+  const propsPanel = document.querySelector("[data-wp-trac-props]");
+
+  const escapeHtml = (str) =>
+    String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const formatShortDate = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  };
+
+  const syncLiveGrid = () => {
+    if (!liveGrid) return;
+    const visible = [...liveGrid.querySelectorAll(".contrib-live-panel")].filter(
+      (el) => !el.hidden
+    ).length;
+    liveGrid.classList.toggle("has-both", visible === 2);
+    liveGrid.hidden = visible === 0;
+  };
+
+  const setPanelHidden = (panel, hidden) => {
+    if (!panel) return;
+    panel.hidden = hidden;
+    if (hidden) panel.setAttribute("aria-hidden", "true");
+    else panel.removeAttribute("aria-hidden");
+    syncLiveGrid();
+  };
+
+  if (liveGrid) liveGrid.hidden = true;
+
+  // Current-month merged WordPress org PRs
+  if (mergedPanel) {
+    const countEl = mergedPanel.querySelector("[data-merged-count]");
+    const labelEl = mergedPanel.querySelector("[data-merged-label]");
+    const listEl = mergedPanel.querySelector("[data-merged-list]");
+    const linkEl = mergedPanel.querySelector("[data-merged-link]");
+    const GH_USER = "shail-mehta";
+    const LATEST = 5;
+
+    const monthStart = () => {
+      const now = new Date();
+      const y = now.getUTCFullYear();
+      const m = String(now.getUTCMonth() + 1).padStart(2, "0");
+      return `${y}-${m}-01`;
+    };
+
+    const monthName = () =>
+      new Date().toLocaleString("en-US", { month: "long", year: "numeric" });
+
+    const query = (since) =>
+      `author:${GH_USER} org:WordPress is:pr is:merged merged:>=${since}`;
+
+    const searchUrl = (since) =>
+      `https://api.github.com/search/issues?q=${encodeURIComponent(
+        query(since)
+      )}&sort=updated&order=desc&per_page=${LATEST}`;
+
+    const githubUiUrl = (since) =>
+      `https://github.com/pulls?q=${encodeURIComponent(query(since))}`;
+
+    const capitalize = (name) =>
+      name ? name.charAt(0).toUpperCase() + name.slice(1) : name;
+
+    const repoName = (item) => {
+      const fromUrl = (item.repository_url || "").split("/").pop();
+      if (fromUrl) return capitalize(fromUrl);
+      try {
+        return capitalize(
+          new URL(item.html_url).pathname.split("/")[2] || "WordPress"
+        );
+      } catch {
+        return "WordPress";
+      }
+    };
+
+    const renderMerges = (data, since) => {
+      const total = data.total_count || 0;
+      const items = Array.isArray(data.items) ? data.items.slice(0, LATEST) : [];
+
+      if (!total || !items.length) {
+        setPanelHidden(mergedPanel, true);
+        return;
+      }
+
+      setPanelHidden(mergedPanel, false);
+      if (countEl) countEl.textContent = String(total);
+      if (labelEl) {
+        labelEl.textContent = `Showing latest ${Math.min(
+          LATEST,
+          total
+        )} of ${total} merged PRs in ${monthName()}.`;
+      }
+      if (linkEl) {
+        linkEl.href = githubUiUrl(since);
+        linkEl.textContent = "View all on GitHub →";
+      }
+
+      listEl.innerHTML = items
+        .map((item, index) => {
+          const mergedAt =
+            item.pull_request?.merged_at || item.closed_at || item.updated_at;
+          const title = escapeHtml(item.title || `PR #${item.number}`);
+          const repo = escapeHtml(repoName(item));
+          const num = escapeHtml(`#${item.number}`);
+          const when = mergedAt ? escapeHtml(formatShortDate(mergedAt)) : "";
+          const href = escapeHtml(item.html_url || "#");
+          return `<li>
+            <span class="pr-index">${String(index + 1).padStart(2, "0")}</span>
+            <div class="pr-body">
+              <span class="pr-repo">${repo}</span>
+              <a href="${href}" target="_blank" rel="noopener noreferrer">${title}</a>
+            </div>
+            <span class="pr-meta">${num}${when ? ` · ${when}` : ""}</span>
+          </li>`;
+        })
+        .join("");
+
+      mergedPanel.classList.add("is-loaded");
+    };
+
+    (async () => {
+      const since = monthStart();
+      setPanelHidden(mergedPanel, true);
+      try {
+        const res = await fetch(searchUrl(since), {
+          headers: { Accept: "application/vnd.github+json" },
+        });
+        if (!res.ok) throw new Error(`GitHub ${res.status}`);
+        const data = await res.json();
+        if (!data || !Array.isArray(data.items)) throw new Error("bad payload");
+        renderMerges(data, since);
+      } catch {
+        setPanelHidden(mergedPanel, true);
+      }
+    })();
+  }
+
+  // Latest Core Trac props via wordpress-develop commit search (Trac mirror)
+  if (propsPanel) {
+    const countEl = propsPanel.querySelector("[data-props-count]");
+    const labelEl = propsPanel.querySelector("[data-props-label]");
+    const listEl = propsPanel.querySelector("[data-props-list]");
+    const linkEl = propsPanel.querySelector("[data-props-link]");
+    const WP_USER = "shailu25";
+    const LATEST = 5;
+    // Calibrated against Trac Changesets search (646) vs GitHub mirror (594).
+    // Live total = Trac baseline + new GitHub props since calibration.
+    const TRAC_BASE = Math.max(
+      0,
+      Number(propsPanel.getAttribute("data-props-total") || "646") || 646
+    );
+    const GITHUB_BASE = Math.max(
+      0,
+      Number(propsPanel.getAttribute("data-props-github-base") || "594") || 594
+    );
+    const TRAC_SEARCH = `https://core.trac.wordpress.org/search?q=${encodeURIComponent(
+      WP_USER
+    )}`;
+
+    const propsSearchUrl = () =>
+      `https://api.github.com/search/commits?q=${encodeURIComponent(
+        `repo:WordPress/wordpress-develop props ${WP_USER}`
+      )}&sort=committer-date&order=desc&per_page=${LATEST}`;
+
+    const livePropsTotal = (githubCount) => {
+      const gh = Math.max(0, Number(githubCount) || 0);
+      const gained = Math.max(0, gh - GITHUB_BASE);
+      return Math.max(TRAC_BASE, TRAC_BASE + gained, gh);
+    };
+
+    const extractChangeset = (message) => {
+      const match = String(message || "").match(
+        /git-svn-id:\s+\S+@(\d+)\s+/i
+      );
+      return match ? match[1] : "";
+    };
+
+    const extractTicket = (message) => {
+      const match = String(message || "").match(
+        /(?:Fixes|See|Closes)\s+#(\d+)/i
+      );
+      return match ? match[1] : "";
+    };
+
+    const renderProps = (data) => {
+      const items = Array.isArray(data.items) ? data.items.slice(0, LATEST) : [];
+
+      if (!items.length) {
+        setPanelHidden(propsPanel, true);
+        return;
+      }
+
+      const total = livePropsTotal(data.total_count);
+
+      setPanelHidden(propsPanel, false);
+      if (countEl) countEl.textContent = String(total);
+      if (labelEl) {
+        labelEl.textContent = `Showing latest ${Math.min(
+          LATEST,
+          items.length
+        )} of ${total} Core props.`;
+      }
+      if (linkEl) {
+        linkEl.href = TRAC_SEARCH;
+        linkEl.textContent = "View all on Core Trac →";
+      }
+
+      listEl.innerHTML = items
+        .map((item, index) => {
+          const message = item.commit?.message || "";
+          const title = escapeHtml(
+            message.split("\n")[0] || `Commit ${String(item.sha || "").slice(0, 7)}`
+          );
+          const changeset = extractChangeset(message);
+          const ticket = extractTicket(message);
+          const when = escapeHtml(
+            formatShortDate(item.commit?.committer?.date || item.commit?.author?.date)
+          );
+          const href = escapeHtml(
+            changeset
+              ? `https://core.trac.wordpress.org/changeset/${changeset}`
+              : item.html_url || TRAC_SEARCH
+          );
+          const repoLabel = changeset
+            ? `Changeset ${changeset}`
+            : ticket
+              ? `Ticket #${ticket}`
+              : "Core";
+          const metaBits = [];
+          if (changeset) metaBits.push(`[${changeset}]`);
+          else if (ticket) metaBits.push(`#${ticket}`);
+          if (when) metaBits.push(when);
+
+          return `<li>
+            <span class="pr-index">${String(index + 1).padStart(2, "0")}</span>
+            <div class="pr-body">
+              <span class="pr-repo">${escapeHtml(repoLabel)}</span>
+              <a href="${href}" target="_blank" rel="noopener noreferrer">${title}</a>
+            </div>
+            <span class="pr-meta">${escapeHtml(metaBits.join(" · "))}</span>
+          </li>`;
+        })
+        .join("");
+
+      propsPanel.classList.add("is-loaded");
+    };
+
+    (async () => {
+      setPanelHidden(propsPanel, true);
+      try {
+        const res = await fetch(propsSearchUrl(), {
+          headers: {
+            Accept: "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+          },
+        });
+        if (!res.ok) throw new Error(`GitHub ${res.status}`);
+        const data = await res.json();
+        if (!data || !Array.isArray(data.items)) throw new Error("bad payload");
+        renderProps(data);
+      } catch {
+        setPanelHidden(propsPanel, true);
+      }
+    })();
+  }
 })();
