@@ -661,11 +661,16 @@ html[data-theme="light"] .theme-toggle .icon-moon { display: none; }
   font-size: .72rem; font-weight: 800;
 }
 .medal .mi svg { width: .85rem; height: .85rem; display: block; }
+.medal .mi-code {
+  font-size: .62rem;
+  letter-spacing: -.06em;
+  font-weight: 800;
+  font-family: var(--display);
+}
 .medal .mn { white-space: nowrap; }
 .medal .myear {
   color: var(--muted); font-weight: 600; font-size: .75rem;
 }
-
 .release-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0,1fr));
